@@ -1,0 +1,217 @@
+////////////////////////////
+// AIRLINE CREATOR GAME  //
+////////////////////////////
+
+// ===== GAME STATE =====
+const game = {
+  cash: 600_000_000,
+  hub: null,
+  fleet: [],
+  routes: [],
+  day: 1
+};
+
+// ===== AIRCRAFT DATA =====
+const aircrafts = [
+  { name:"ATR 72-600", size:"A", seats:78, range:1500, cost:26 },
+  { name:"Saab 340B", size:"A", seats:36, range:1700, cost:18 },
+  { name:"Swearingen Metroliner", size:"A", seats:19, range:1000, cost:9 },
+
+  { name:"E175", size:"B", seats:88, range:3700, cost:46 },
+  { name:"E195", size:"B", seats:120, range:4000, cost:55 },
+  { name:"A220-100", size:"B", seats:120, range:6300, cost:80 },
+  { name:"E195-E2", size:"B", seats:132, range:4800, cost:65 },
+  { name:"737-300", size:"B", seats:140, range:4200, cost:45 },
+  { name:"737-700", size:"B", seats:140, range:6200, cost:65 },
+  { name:"737-800", size:"B", seats:189, range:5700, cost:85 },
+  { name:"737 MAX 8-200", size:"B", seats:210, range:6500, cost:95 },
+  { name:"737 MAX 9", size:"B", seats:220, range:6600, cost:105 },
+  { name:"A320-200", size:"B", seats:180, range:6100, cost:90 },
+  { name:"A320neo", size:"B", seats:180, range:6500, cost:105 },
+  { name:"A321-100", size:"B", seats:185, range:5900, cost:95 },
+
+  { name:"A321neo", size:"C", seats:220, range:7400, cost:120 },
+  { name:"757-200", size:"C", seats:239, range:6400, cost:120 },
+  { name:"A300-600R", size:"C", seats:270, range:7700, cost:150 },
+
+  { name:"767-300ER", size:"D", seats:250, range:9600, cost:170 },
+  { name:"A330-900neo", size:"D", seats:300, range:13300, cost:290 },
+  { name:"777-200", size:"D", seats:305, range:9700, cost:260 },
+
+  { name:"787-9", size:"E", seats:290, range:14100, cost:290 },
+  { name:"A350-900", size:"E", seats:325, range:15000, cost:320 },
+
+  { name:"747-8i", size:"F", seats:410, range:14800, cost:380 },
+  { name:"A380-800", size:"F", seats:525, range:15200, cost:445 }
+];
+
+// ===== AIRPORTS (49 TOTAL) =====
+const airports = [
+  // Global hubs
+  ["LHR","E"],["JFK","F"],["LAX","F"],["DXB","F"],["CDG","E"],
+  ["FRA","E"],["AMS","E"],["MAD","E"],["BCN","D"],["FCO","D"],
+  ["MUC","D"],["ZRH","D"],["VIE","D"],["ARN","D"],["OSL","D"],
+  ["CPH","D"],["HEL","D"],["IST","E"],["HND","E"],["NRT","E"],
+  ["ICN","E"],["SIN","F"],["HKG","E"],["BKK","E"],["DEL","E"],
+  ["BOM","E"],["SYD","F"],["MEL","E"],["AKL","E"],["YYZ","E"],
+  ["YVR","E"],["SFO","F"],["SEA","E"],["ORD","F"],["ATL","F"],
+  ["DFW","F"],["DEN","E"],["MIA","E"],["GRU","E"],["EZE","E"],
+  ["JNB","E"],["CAI","E"],["DOH","E"],["RUH","E"],
+
+  // Requested airports
+  ["BHX","C"], // Birmingham
+  ["CUF","B"], // Cuneo
+  ["AOT","B"], // Aosta
+  ["ANF","C"]  // Antofagasta
+];
+
+// ===== ECONOMY =====
+const fuelCost = { A:2, B:4, C:6, D:9, E:12, F:16 };
+
+function ticketPrice(distance){
+  if(distance < 1500) return 90;
+  if(distance < 4000) return 180;
+  return 420;
+}
+
+// ===== COMMANDS =====
+function hub(code){
+  game.hub = code;
+  console.log(`Hub set to ${code}`);
+}
+
+function buy(name){
+  const a = aircrafts.find(p=>p.name===name);
+  if(!a) return console.log("Aircraft not found");
+  if(game.cash < a.cost*1e6) return console.log("Not enough money");
+  game.cash -= a.cost*1e6;
+  game.fleet.push({...a});
+  console.log(`Bought ${name}`);
+}
+
+function routeCreate(from,to,distance,demand){
+  game.routes.push({ from,to,distance,demand, aircraft:null });
+  console.log(`Route ${from}-${to} created`);
+}
+
+function routeAssign(routeId,fleetId){
+  const r = game.routes[routeId];
+  const a = game.fleet[fleetId];
+  if(!r||!a) return console.log("Invalid ID");
+  if(a.range < r.distance) return console.log("Out of range");
+  r.aircraft = a;
+  console.log(`Assigned ${a.name} to route ${routeId}`);
+}
+
+function advanceDay(){
+  let profit = 0;
+  game.routes.forEach(r=>{
+    if(!r.aircraft) return;
+    const filled = Math.min(r.demand, r.aircraft.seats*0.85);
+    const rev = filled * ticketPrice(r.distance);
+    const fuel = r.distance * fuelCost[r.aircraft.size];
+    profit += rev - fuel;
+  });
+  game.cash += profit;
+  game.day++;
+  console.log(`Day ${game.day} complete. Profit: £${profit.toFixed(0)}`);
+}
+
+function status(){
+  console.log(`Day ${game.day}`);
+  console.log(`Cash: £${game.cash.toFixed(0)}`);
+  console.log(`Fleet: ${game.fleet.length}`);
+  console.log(`Routes: ${game.routes.length}`);
+}
+
+////////////////////////////
+// READY TO PLAY          //
+////////////////////////////
+console.log("Game ready.");
+console.log("Commands:");
+console.log("hub('LHR')");
+console.log("buy('A320-200')");
+console.log("routeCreate('LHR','JFK',5540,1200)");
+console.log("routeAssign(0,0)");
+console.log("advanceDay()");
+console.log("status()");
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Airline Creator Game</title>
+  <style>
+    body { font-family: Arial; background:#0b1d2a; color:white; padding:20px }
+    button { margin:4px; padding:8px 12px; }
+    input { margin:4px; padding:6px; }
+    .panel { border:1px solid #444; padding:10px; margin-bottom:10px }
+  </style>
+</head>
+<body>
+
+<h1>✈️ Airline Creator Game</h1>
+
+<div class="panel">
+  <strong>Status</strong>
+  <div id="status"></div>
+  <button onclick="updateStatus()">Refresh</button>
+</div>
+
+<div class="panel">
+  <strong>Set Hub</strong><br>
+  <input id="hubCode" placeholder="LHR">
+  <button onclick="setHub()">Set Hub</button>
+</div>
+
+<div class="panel">
+  <strong>Buy Aircraft</strong><br>
+  <input id="planeName" placeholder="A320-200">
+  <button onclick="buyPlane()">Buy</button>
+</div>
+
+<div class="panel">
+  <strong>Create Route</strong><br>
+  <input id="from" placeholder="LHR">
+  <input id="to" placeholder="JFK">
+  <input id="dist" placeholder="Distance km">
+  <input id="dem" placeholder="Daily demand">
+  <button onclick="createRoute()">Create</button>
+</div>
+
+<div class="panel">
+  <button onclick="advanceDay()">Advance Day</button>
+</div>
+
+<script src="game.js"></script>
+<script>
+function updateStatus(){
+  document.getElementById("status").innerText =
+    `Day ${game.day}
+Cash £${game.cash.toFixed(0)}
+Fleet ${game.fleet.length}
+Routes ${game.routes.length}`;
+}
+
+function setHub(){
+  hub(document.getElementById("hubCode").value);
+  updateStatus();
+}
+
+function buyPlane(){
+  buy(document.getElementById("planeName").value);
+  updateStatus();
+}
+
+function createRoute(){
+  routeCreate(
+    from.value,
+    to.value,
+    Number(dist.value),
+    Number(dem.value)
+  );
+  updateStatus();
+}
+</script>
+
+</body>
+</html>
+
